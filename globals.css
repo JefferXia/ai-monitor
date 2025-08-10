@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 215 20.2% 65.1%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}
+
+#plasmo-shadow-container {
+  all: initial;
+  box-sizing: border-box;
+}
+
+.markdown-content {
+  table {
+    margin: 16px 0;
+    border-collapse: collapse;
+    width: 100%
+  }
+
+  th, td {
+      padding: 8px 16px;
+      border: 1px solid #e5e6eb
+  }
+
+  th {
+      background-color: #f5f6f7;
+      font-weight: 500
+  }
+
+  a {
+      color: #3370ff!important;
+      text-decoration: none
+  }
+
+  a:hover {
+      text-decoration: underline
+  }
+
+  p {
+    margin: 16px 0;
+    line-height: 1.8;
+  }
+  ol {
+    padding-left: 16px;
+    margin: 8px 0;
+    list-style-type: decimal;
+  }
+  ul {
+    padding-left: 16px;
+    margin: 8px 0;
+    list-style-type: disc;
+    list-style-position: outside;
+  }
+  li {
+    margin: 7px 0;
+  }
+}
