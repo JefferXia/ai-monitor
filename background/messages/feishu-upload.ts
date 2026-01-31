@@ -1,5 +1,6 @@
 import type { PlasmoMessaging } from "@plasmohq/messaging"
 import { extractProductId } from "../../lib/utils"
+import { postFeishuBitableRecords } from "./feishu-get"
 
 // 飞书 API 工具模块和消息处理器
 // 迁移自 FullCap/chrome/popup/popup.js
@@ -28,6 +29,7 @@ export interface FeishuBitableRecord {
 
 // 消息处理器接口定义
 export interface FeishuUploadRequest {
+  userId: string
   blobData: number[]
   blobType: string
   fileName: string
@@ -157,7 +159,11 @@ const handler: PlasmoMessaging.MessageHandler<FeishuUploadRequest, FeishuUploadR
     console.log('飞书uploadResult', uploadResult)
 
     // 获取商品ID，优先使用前端传递的，否则从URL提取
-    const productId = req.body.productId || extractProductId(req.body.tabUrl)
+    const productId = extractProductId(req.body.tabUrl)
+    let tabLink = req.body.tabUrl
+    if(tabLink.includes("haohuo.jinritemai.com")) {
+      tabLink = `https://haohuo.jinritemai.com/ecommerce/trade/detail/index.html?id=${productId}&origin_type=604`
+    }
     
     // 4. 添加多维表格记录
     const record = await addFeishuBitableRecord(token, {
@@ -165,7 +171,7 @@ const handler: PlasmoMessaging.MessageHandler<FeishuUploadRequest, FeishuUploadR
       商品ID: productId,
       商品链接: {
         text: req.body.tabTitle,
-        link: req.body.tabUrl,
+        link: tabLink,
       },
       原图: [
         {
@@ -173,6 +179,15 @@ const handler: PlasmoMessaging.MessageHandler<FeishuUploadRequest, FeishuUploadR
         },
       ],
     })
+    console.log('飞书记录record', record.fields)
+
+    // 5、同步数据库
+    const postResult = await postFeishuBitableRecords({
+      has_more: false,
+      total: 1,
+      items: [{record_id: record.record_id, fields: record.fields}],
+    }, req.body.userId);
+    console.log('飞书记录转发结果:', postResult);
     
     res.send({
       success: true,

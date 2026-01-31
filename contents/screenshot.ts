@@ -9,7 +9,7 @@ declare global {
 
 export const config: PlasmoCSConfig = {
   // matches: ["<all_urls>"],
-  matches: ["https://item.taobao.com/*", "https://detail.tmall.com/*", "https://www.douyin.com/*", "https://item.jd.com/*"],
+  matches: ["https://item.taobao.com/*", "https://detail.tmall.com/*", "https://haohuo.jinritemai.com/*", "https://item.jd.com/*"],
   // world: "MAIN",
   run_at: "document_end"
 }
@@ -17,6 +17,15 @@ export const config: PlasmoCSConfig = {
 window.addEventListener("load", () => {
   console.log('Content script loaded on:', window.location.href);
   console.log(1111111111111111)
+  if (window.location.hostname === "haohuo.jinritemai.com") {
+    setTimeout(() => {
+      const titleElement = document.querySelector(".title-info__text");
+      if (titleElement) {
+        document.title = titleElement.textContent || "抖音商品详情页";
+      }
+    }, 1000);
+  }
+
   // 直接集成 FullCap 的滚动截图逻辑
   const CAPTURE_DELAY = 501 // 增加延迟时间，确保页面完全加载
 
@@ -50,77 +59,73 @@ window.addEventListener("load", () => {
   async function getPositions(callback) {
     console.log('getPositions called');
     async function prepareContainer() {
-      console.log('Preparing container...');
-      // 检查是否已存在 container
       const host = window.location.hostname;
-      console.log('Current hostname:', host);
       if (host === "item.taobao.com" || host === "detail.tmall.com") {
-        let container = document.getElementById("content");
-        document.body.appendChild(container);
+        const outerContainer = document.createElement("div");
+        outerContainer.style.maxWidth = "2100px";
+        outerContainer.style.margin = "0 auto";
+        outerContainer.style.width = "100%";
+
+        const descContainer = document.querySelector("#content .descV8-container");
+        if (descContainer) {
+          const richtext = descContainer.querySelector(".descV8-richtext") as HTMLElement;
+          if(richtext){
+            richtext.style.display = "grid";
+            richtext.style.gridTemplateColumns = "repeat(3, 1fr)";
+            outerContainer.appendChild(richtext);
+          } else {
+            const singleImageElements = Array.from(descContainer.querySelectorAll(".descV8-singleImage")).slice(0, -1);
+            if (singleImageElements.length > 0) {
+              const elementsPerColumn = Math.ceil(singleImageElements.length / 3);
+              const container = document.createElement("div");
+              container.style.display = "grid";
+              container.style.gridTemplateColumns = "repeat(3, 1fr)";
+              // 创建3列并分配元素
+              [0, 1, 2].forEach(columnIndex => {
+                const column = document.createElement("div");
+                const startIndex = columnIndex * elementsPerColumn;
+                const endIndex = Math.min(startIndex + elementsPerColumn, singleImageElements.length);
+                
+                singleImageElements.slice(startIndex, endIndex).forEach(element => {
+                  column.appendChild(element);
+                });
+                
+                container.appendChild(column);
+              })
+              outerContainer.appendChild(container);
+            }
+          }
+        }
+        
+        document.body.appendChild(outerContainer);
+        
         // 隐藏其他 div
         const divs = document.querySelectorAll("body > div");
         divs.forEach((div) => {
-          if (div.id !== "content") {
+          if (div !== outerContainer) {
             (div as HTMLElement).style.display = "none";
           }
-        });
+        })
+      } else if (host === "haohuo.jinritemai.com") {
+        const parentContainer = document.querySelector(".product-big-img-list");
 
-        // 给 descV8-container 添加 grid 样式
-        (document.querySelector("#content") as HTMLElement).style.width = "100%";
-        const descContainer = document.querySelector(".descV8-container");
-        if (descContainer) {
-          (descContainer as HTMLElement).style.display = "grid";
-          (descContainer as HTMLElement).style.gridTemplateColumns = "repeat(3, 1fr)";
-        }
-      } else if (host === "www.douyin.com") {
-        // 1. 首先找到 class 为 "NGeinxLS" 的父容器
-        const parentContainer = document.querySelector(".NGeinxLS");
-
-        // 检查是否找到了该容器
         if (parentContainer) {
-          // 2. 创建一个新的 div 元素作为外层容器
-          const imagesContainer = document.createElement("div");
-          imagesContainer.id = "images-container";
-
-          // 3. 为容器设置样式，实现三列横向排列
-          imagesContainer.style.display = "grid";
-          imagesContainer.style.gridTemplateColumns = "repeat(3, 1fr)";
-
-          // 4. 只在该父容器内提取所有的 img 元素
-          const allImages = parentContainer.querySelectorAll("img");
-
-          // 定义一个处理图片的函数，以复用代码
-          const processImage = (imageElement) => {
-            // 筛选条件：只处理原始高度大于100px的图片
-            if (imageElement.naturalHeight > 200) {
-              imagesContainer.appendChild(imageElement);
-            }
-          };
-
-          // 5. 遍历所有提取到的图片
-          allImages.forEach((img) => {
-            processImage(img);
-          });
-
-          // 6. 将新的容器插入到文档的 body 中
-          document.body.appendChild(imagesContainer);
-
-          // 7. 隐藏其他 div
-          const divs = document.querySelectorAll("body > div");
-          divs.forEach((div) => {
-            if (div.id !== "images-container") {
-              (div as HTMLElement).style.display = "none";
-            }
-          });
-          const scripts = document.body.getElementsByTagName("script");
-          for (let i = scripts.length - 1; i >= 0; i--) {
-            const script = scripts[i];
-            if (script.parentNode) {
-              script.parentNode.removeChild(script);
-            }
-          }
-        } else {
-          console.log('错误：未能找到 class 为 "NGeinxLS" 的 div 容器。');
+          // 创建外层容器，最大宽度1280
+          const outerContainer = document.createElement("div");
+          outerContainer.style.maxWidth = "2100px";
+          outerContainer.style.margin = "0 auto";
+          outerContainer.style.width = "100%";
+          
+          (parentContainer as HTMLElement).style.width = "100%";
+          (parentContainer as HTMLElement).style.display = "grid";
+          (parentContainer as HTMLElement).style.gridTemplateColumns = "repeat(3, 1fr)";
+          
+          // 将parentContainer放入外层容器
+          outerContainer.appendChild(parentContainer);
+          document.body.appendChild(outerContainer);
+        }
+        if(document.querySelector("#root")){
+          (document.querySelector("#root") as HTMLElement).style.display = "none";
         }
       } else if (host === "item.jd.com") {
         const detailContent = document.querySelector('#J-detail-content');
@@ -173,17 +178,29 @@ window.addEventListener("load", () => {
           
           allImages.forEach((img) => {
             // 只处理有实际内容的图片
-            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            if (img.naturalWidth > 0 && img.naturalHeight > 300) {
+              // 设置图片样式以适配容器宽度
+              (img as HTMLElement).style.width = "100%";
+              (img as HTMLElement).style.height = "auto";
+              (img as HTMLElement).style.maxWidth = "100%";
               imagesContainer.appendChild(img);
             }
           });
         }
 
-        document.body.appendChild(imagesContainer);
+        // 创建外层容器，最大宽度1280
+        const outerContainer = document.createElement("div");
+        outerContainer.style.maxWidth = "2100px";
+        outerContainer.style.margin = "0 auto";
+        outerContainer.style.width = "100%";
+        
+        // 将imagesContainer放入外层容器
+        outerContainer.appendChild(imagesContainer);
+        document.body.appendChild(outerContainer);
 
         const divs = document.querySelectorAll("body > div");
         divs.forEach((div) => {
-          if (div.id !== "images-container") {
+          if (div.id !== "images-container" && div !== outerContainer) {
             (div as HTMLElement).style.display = "none";
           }
         });

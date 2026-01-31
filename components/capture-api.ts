@@ -78,19 +78,19 @@ function capture(
 
     image.onload = function () {
       console.log('Image loaded, dimensions:', image.width, 'x', image.height);
-      data.image = { width: image.width, height: image.height }
+      data.image = { width: image.width / data.devicePixelRatio, height: image.height / data.devicePixelRatio }
 
       // given device mode emulation or zooming, we may end up with
       // a different sized image than expected, so let's adjust to
       // match it!
-      if (data.windowWidth !== image.width) {
-        const scale = image.width / data.windowWidth
-        data.x *= scale
-        data.y *= scale
-        data.totalWidth *= scale
-        data.totalHeight *= scale
-        console.log('Adjusted scale:', scale);
-      }
+      // if (data.windowWidth !== image.width) {
+      //   const scale = image.width / data.windowWidth
+      //   data.x *= scale
+      //   data.y *= scale
+      //   data.totalWidth *= scale
+      //   data.totalHeight *= scale
+      //   console.log('Adjusted scale:', scale);
+      // }
 
       // lazy initialization of screenshot canvases (since we need to wait
       // for actual image size)
@@ -113,8 +113,8 @@ function capture(
       const matchingScreenshots = _filterScreenshots(
         data.x,
         data.y,
-        image.width,
-        image.height,
+        image.width / data.devicePixelRatio,
+        image.height / data.devicePixelRatio,
         screenshots
       );
       console.log('Matching screenshots for this capture:', matchingScreenshots.length);
@@ -123,7 +123,9 @@ function capture(
         screenshot.ctx.drawImage(
           image,
           data.x - screenshot.left,
-          data.y - screenshot.top
+          data.y - screenshot.top,
+          data.image.width,
+          data.image.height
         )
       })
 
@@ -229,7 +231,7 @@ function _filterScreenshots(
 function getBlobs(screenshots: Screenshot[]): Blob[] {
   return screenshots.map(function (screenshot) {
     //   const dataURI = screenshot.canvas.toDataURL();
-    const dataURI = screenshot.canvas.toDataURL("image/jpeg", 0.9)
+    const dataURI = screenshot.canvas.toDataURL("image/jpeg", 1.0)
 
     // convert base64 to raw binary data held in a string
     // doesn't handle URLEncoded DataURIs
